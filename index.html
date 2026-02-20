@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avenues Agenda</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f5f8; color: #222; min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #1a1060 0%, #3b0a8a 60%, #c0237c 100%);
+    padding: 24px 32px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  }
+  header h1 { color: #fff; font-size: 1.6rem; letter-spacing: 2px; font-weight: 800; }
+  header .logo { color: #fff; font-size: 1.4rem; font-weight: 900; letter-spacing: 3px; }
+  header .logo span { color: #e040b0; }
+
+  .toggle-bar {
+    background: #fff;
+    padding: 16px 32px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    border-bottom: 2px solid #e8e8f0;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .toggle-bar span { font-weight: 700; font-size: 0.85rem; color: #555; letter-spacing: 1px; text-transform: uppercase; margin-right: 4px; }
+
+  .btn {
+    padding: 7px 18px; border-radius: 20px; border: 2px solid transparent;
+    font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-all    { background: #1a1060; color: #fff; border-color: #1a1060; }
+  .btn-bav    { background: #0072bc; color: #fff; border-color: #0072bc; }
+  .btn-erb-mcrc { background: #003580; color: #fff; border-color: #003580; }
+  .btn-erb-scchn { background: #ff6600; color: #fff; border-color: #ff6600; }
+  .btn-tep    { background: #6a1aab; color: #fff; border-color: #6a1aab; }
+  .btn.inactive { background: #fff; color: #666; border-color: #ccc; }
+  .btn:hover { opacity: 0.85; transform: scale(1.03); }
+
+  .container { max-width: 1150px; margin: 0 auto; padding: 24px 16px; }
+
+  .plenary {
+    background: #fff; border-radius: 10px; padding: 16px 20px;
+    margin-bottom: 12px; display: flex; align-items: flex-start; gap: 16px;
+    border-left: 5px solid #1a1060;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .plenary.break { border-left-color: #ccc; background: #f9f9fb; }
+  .time { font-weight: 800; font-size: 0.95rem; color: #1a1060; min-width: 52px; padding-top: 2px; }
+  .plenary.break .time { color: #888; }
+  .plenary-body h3 { font-size: 1rem; font-weight: 700; color: #1a1060; }
+  .plenary-body p { font-size: 0.85rem; color: #555; margin-top: 3px; }
+  .plenary.break .plenary-body h3 { color: #888; font-weight: 600; }
+
+  .col-headers-wrap {
+    display: grid;
+    grid-template-columns: 52px 1fr 1fr 1fr 1fr;
+    gap: 10px;
+    margin: 20px 0 8px 0;
+  }
+  .col-head {
+    padding: 8px 12px; border-radius: 6px; font-weight: 800; font-size: 0.78rem;
+    letter-spacing: 0.5px; text-transform: uppercase; color: #fff; text-align: center;
+    line-height: 1.3;
+  }
+  .col-head.bav       { background: #0072bc; }
+  .col-head.erb-mcrc  { background: #003580; }
+  .col-head.erb-scchn { background: #ff6600; }
+  .col-head.tep       { background: #6a1aab; }
+  .col-head.hidden    { opacity: 0.2; }
+
+  .session-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: start;
+  }
+  .session-row .time { color: #333; }
+
+  .session-card {
+    background: #fff; border-radius: 8px; padding: 12px 14px;
+    border-top: 4px solid #ccc;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    min-height: 70px;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .session-card.bav       { border-top-color: #0072bc; }
+  .session-card.erb-mcrc  { border-top-color: #003580; }
+  .session-card.erb-scchn { border-top-color: #ff6600; }
+  .session-card.tep       { border-top-color: #6a1aab; }
+  .session-card.empty     { background: transparent; box-shadow: none; border: none; min-height: 0; }
+
+  .session-card h4 { font-size: 0.88rem; font-weight: 700; line-height: 1.3; }
+  .session-card h4.bav       { color: #0072bc; }
+  .session-card h4.erb-mcrc  { color: #003580; }
+  .session-card h4.erb-scchn { color: #ff6600; }
+  .session-card h4.tep       { color: #6a1aab; }
+  .session-card .speaker { font-size: 0.75rem; color: #888; margin-top: 6px; font-style: italic; }
+  .session-card .sub { font-size: 0.78rem; color: #555; margin-top: 4px; line-height: 1.4; }
+
+  .session-card.hidden { opacity: 0.15; transform: scale(0.98); pointer-events: none; }
+
+  @media (max-width: 800px) {
+    .col-headers-wrap, .session-row { grid-template-columns: 1fr; }
+    .col-headers-wrap { display: none; }
+    .session-row .time { font-size: 0.8rem; font-weight: 800; color: #1a1060; margin-bottom: -4px; }
+    .session-card.hidden { display: none; }
+    .toggle-bar { padding: 12px 16px; }
+    header { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AGENDA</h1>
+  <div class="logo">AV<span>E</span>NUES</div>
+</header>
+
+<div class="toggle-bar">
+  <span>Show:</span>
+  <button class="btn btn-all" onclick="setFilter('all')">All</button>
+  <button class="btn btn-bav" onclick="setFilter('bav')">Bavencio / UC</button>
+  <button class="btn btn-erb-mcrc" onclick="setFilter('erb-mcrc')">Erbitux / mCRC</button>
+  <button class="btn btn-erb-scchn" onclick="setFilter('erb-scchn')">Erbitux / SCCHN</button>
+  <button class="btn btn-tep" onclick="setFilter('tep')">Tepmetko / NSCLC</button>
+</div>
+
+<div class="container">
+
+  <!-- Plenary morning -->
+  <div class="plenary break">
+    <div class="time">10:30</div>
+    <div class="plenary-body"><h3>Registration</h3></div>
+  </div>
+  <div class="plenary">
+    <div class="time">11:00</div>
+    <div class="plenary-body"><h3>Welcome &amp; Introduction</h3></div>
+  </div>
+  <div class="plenary">
+    <div class="time">11:30</div>
+    <div class="plenary-body">
+      <h3>Beyond the Hype: What AI Really Means for Everyday Oncology Practice and Patients</h3>
+      <p>Prof. Koen Kas</p>
+    </div>
+  </div>
+  <div class="plenary break">
+    <div class="time">12:30</div>
+    <div class="plenary-body"><h3>Networking Lunch</h3></div>
+  </div>
+
+  <!-- Column headers (top) -->
+  <div class="col-headers-wrap">
+    <div></div>
+    <div class="col-head bav"       id="h-bav">Bavencio<br>UC</div>
+    <div class="col-head erb-mcrc"  id="h-erb-mcrc">Erbitux<br>mCRC</div>
+    <div class="col-head erb-scchn" id="h-erb-scchn">Erbitux<br>SCCHN</div>
+    <div class="col-head tep"       id="h-tep">Tepmetko<br>NSCLC</div>
+  </div>
+
+  <!-- 13:30 row 1 -->
+  <div class="session-row">
+    <div class="time">13:30</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">Welcome to the aUC Long Game</h4>
+      <div class="speaker">Syed Hussain</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">Making a Powerful Start in 1L: Real-World Insights and Strategies</h4>
+      <div class="speaker">Fortunato Ciardiello</div>
+    </div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Mapping the Evolution of SCCHN Treatment: Historical Changes and Enduring Practices</h4>
+      <div class="speaker">Santiago Cabezas</div>
+    </div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">VISION Study: Long-Term Data &amp; Perspectives from Clinical Investigators</h4>
+      <div class="speaker">Prof. Mazieres (FR) / Paul Paik (US) - TBC</div>
+    </div>
+  </div>
+
+  <!-- 13:30 row 2 -->
+  <div class="session-row">
+    <div class="time"></div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">Living or Surviving? A Deep Dive into the Current aUC Journey</h4>
+      <div class="speaker">Alison Birtle</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">Enhancing Treatment Success in 1L</h4>
+      <div class="speaker">Gerald Prager</div>
+    </div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Pathways to Individualised Care: R/M SCCHN Treatment for Every Patient</h4>
+      <div class="speaker">Ana Castro</div>
+    </div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">Living or Surviving? A Deep Dive into the Current aUC Journey</h4>
+      <div class="speaker">Alison Birtle</div>
+    </div>
+  </div>
+
+  <!-- 14:00 row -->
+  <div class="session-row">
+    <div class="time">14:00</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">Redefining "Success" in aUC: When Survival Isn't the Only Goal</h4>
+      <div class="speaker">Enrique Grande</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">Sequencing for Prolonging Survival</h4>
+      <div class="speaker">Clara Montagut</div>
+    </div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Navigating the SCCHN Continuum of Care: Impact of ICI Use in LA SCCHN</h4>
+      <div class="speaker">Thorsten Fureder</div>
+    </div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">Integrating METi-Targeted Strategies in NSCLC: Tepmetko Patient Cases</h4>
+      <div class="speaker">Prof. Popat (UK) - TBC</div>
+    </div>
+  </div>
+
+  <!-- 14:30 row -->
+  <div class="session-row">
+    <div class="time">14:30</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">The 40-Month Clinic: Providing Long-Term Quality Survival for Our Patients</h4>
+      <div class="speaker">Enrique Grande (Chair), Alison Birtle + 3 regional panelists</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">The Power of First Choices: Addressing Young-Onset Needs</h4>
+      <div class="speaker">Javier Ros</div>
+    </div>
+    <div class="session-card empty" data-brand="erb-scchn"></div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">Optimising Patient Benefits: AE Management Strategies with Tepmetko</h4>
+      <div class="speaker">Prof. Viteri (ES) - TBC</div>
+    </div>
+  </div>
+
+  <!-- Coffee break -->
+  <div class="plenary break" style="margin-top:8px;">
+    <div class="time">15:00</div>
+    <div class="plenary-body"><h3>Coffee Break</h3></div>
+  </div>
+
+  <!-- Column headers (bottom section) -->
+  <div class="col-headers-wrap">
+    <div></div>
+    <div class="col-head bav"       id="h-bav2">Bavencio<br>UC</div>
+    <div class="col-head erb-mcrc"  id="h-erb-mcrc2">Erbitux<br>mCRC</div>
+    <div class="col-head erb-scchn" id="h-erb-scchn2">Erbitux<br>SCCHN</div>
+    <div class="col-head tep"       id="h-tep2">Tepmetko<br>NSCLC</div>
+  </div>
+
+  <!-- 15:30 row -->
+  <div class="session-row">
+    <div class="time">15:30</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">Same Disease, Different Patients: Can One Strategy Ever Fit All?</h4>
+      <div class="speaker">Chandler Park</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">Maximising First-Line Impact for Frail Patients</h4>
+      <div class="speaker">Davide Ciardiello</div>
+    </div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Creating the Route: Approaches to R/M SCCHN Treatment Individualisation</h4>
+      <div class="speaker">S. Cabezas, A. Castro, T. Fureder</div>
+    </div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">Opinion Sharing: Future Needs and Action Plans to Advance Patient Journey in METex14 Skipping NSCLC</h4>
+      <div class="speaker">Prof. Alastair Greystoke</div>
+    </div>
+  </div>
+
+  <!-- 16:00 row -->
+  <div class="session-row">
+    <div class="time">16:00</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">Where Trials End and Practice Begins: Insights from Real-World Evidence</h4>
+      <div class="speaker">Philippe Barthelemy</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">The Art of Sequencing: Decisions Matched to Patients</h4>
+      <div class="speaker">Lena Weiss</div>
+    </div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Detouring Around Roadblocks: Overcoming Organisational Obstacles</h4>
+      <div class="speaker">S. Cabezas, A. Castro, T. Fureder</div>
+    </div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">Evolving Role of AI in RWE Generation: Where Are We Now and What Is in Store for Precision Medicine?</h4>
+      <div class="speaker">TBC</div>
+    </div>
+  </div>
+
+  <!-- 16:30 row -->
+  <div class="session-row">
+    <div class="time">16:30</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">The Cost of Going Long: Can Innovation Keep Up with Survival?</h4>
+      <div class="speaker">TBC</div>
+    </div>
+    <div class="session-card empty" data-brand="erb-mcrc"></div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Uncharted Points: Unanswered Questions in SCCHN Clinical Trials</h4>
+      <div class="speaker">S. Cabezas, A. Castro, T. Fureder</div>
+    </div>
+    <div class="session-card empty" data-brand="tep"></div>
+  </div>
+
+  <!-- 17:00 row -->
+  <div class="session-row">
+    <div class="time">17:00</div>
+    <div class="session-card bav" data-brand="bav">
+      <h4 class="bav">Panel: Progress to Practice - How to Best Meet Our Patients' Needs?</h4>
+      <div class="speaker">Syed Hussain (Chair), Philippe Barthelemy, Chandler Park + 1 regional panellist</div>
+    </div>
+    <div class="session-card erb-mcrc" data-brand="erb-mcrc">
+      <h4 class="erb-mcrc">Concluding Remarks</h4>
+      <div class="speaker">TBC</div>
+    </div>
+    <div class="session-card erb-scchn" data-brand="erb-scchn">
+      <h4 class="erb-scchn">Concluding Remarks</h4>
+      <div class="speaker">TBC</div>
+    </div>
+    <div class="session-card tep" data-brand="tep">
+      <h4 class="tep">Concluding Remarks</h4>
+      <div class="speaker">TBC</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const brands = ['bav','erb-mcrc','erb-scchn','tep'];
+  const btnMap = {
+    'all':      'btn-all',
+    'bav':      'btn-bav',
+    'erb-mcrc': 'btn-erb-mcrc',
+    'erb-scchn':'btn-erb-scchn',
+    'tep':      'btn-tep'
+  };
+  const headIds = {
+    'bav':      ['h-bav','h-bav2'],
+    'erb-mcrc': ['h-erb-mcrc','h-erb-mcrc2'],
+    'erb-scchn':['h-erb-scchn','h-erb-scchn2'],
+    'tep':      ['h-tep','h-tep2']
+  };
+
+  function setFilter(brand) {
+    // cards
+    document.querySelectorAll('.session-card:not(.empty)').forEach(c => {
+      const show = brand === 'all' || c.dataset.brand === brand;
+      c.classList.toggle('hidden', !show);
+    });
+    // headers
+    brands.forEach(b => {
+      const visible = brand === 'all' || b === brand;
+      headIds[b].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', !visible);
+      });
+    });
+    // buttons
+    document.querySelectorAll('.btn').forEach(btn => btn.classList.add('inactive'));
+    document.querySelector('.' + btnMap[brand]).classList.remove('inactive');
+  }
+</script>
+</body>
+</html>
